@@ -1,11 +1,19 @@
 export interface MedicalCamp {
   id: string;
-  campName: string;
+
+  title: string;
+
   date: string;
-  location: string;
-  doctor: string;
-  residents: number;
-  status: string;
+
+  time: string;
+
+  venue: string;
+
+  doctorId: string;
+
+  status: "Upcoming" | "Ongoing" | "Completed";
+
+  notes: string;
 }
 
 export const medicalCamps: MedicalCamp[] = [];

@@ -1,11 +1,17 @@
 import { useMemo, useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import type { Doctor } from "../../data/doctors";
 import { doctors as initialDoctors } from "../../data/doctors";
 import AddDoctorModal from "../../components/doctors/AddDoctorModal";
 
 export default function Doctors() {
+  const navigate = useNavigate();
+
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+
+  const [editingDoctor, setEditingDoctor] =
+    useState<Doctor | undefined>(undefined);
 
   const [doctors, setDoctors] = useState<Doctor[]>(() => {
     const saved = localStorage.getItem("doctors");
@@ -22,13 +28,30 @@ export default function Doctors() {
   }, [doctors]);
 
   const handleSaveDoctor = (doctor: Doctor) => {
-    setDoctors((prev) => [...prev, doctor]);
+    if (editingDoctor) {
+      setDoctors((prev) =>
+        prev.map((d) =>
+          d.id === doctor.id ? doctor : d
+        )
+      );
+    } else {
+      setDoctors((prev) => [...prev, doctor]);
+    }
+
+    setEditingDoctor(undefined);
   };
 
   const handleDeleteDoctor = (id: string) => {
     if (!window.confirm("Delete this doctor?")) return;
 
-    setDoctors((prev) => prev.filter((d) => d.id !== id));
+    setDoctors((prev) =>
+      prev.filter((d) => d.id !== id)
+    );
+  };
+
+  const handleEditDoctor = (doctor: Doctor) => {
+    setEditingDoctor(doctor);
+    setOpen(true);
   };
 
   const filteredDoctors = useMemo(() => {
@@ -60,7 +83,10 @@ export default function Doctors() {
         </div>
 
         <button
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setEditingDoctor(undefined);
+            setOpen(true);
+          }}
           className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl"
         >
           + Add Doctor
@@ -79,17 +105,22 @@ export default function Doctors() {
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
 
         {filteredDoctors.length === 0 ? (
+
           <div className="col-span-full bg-white rounded-xl shadow p-10 text-center text-gray-500">
             No Doctors Found
           </div>
+
         ) : (
+
           filteredDoctors.map((doctor) => (
+
             <div
               key={doctor.id}
               className="bg-white rounded-2xl shadow-lg p-6"
             >
+
               <div className="w-16 h-16 rounded-full bg-blue-600 text-white flex items-center justify-center text-2xl font-bold mb-4">
-                {doctor.name.charAt(0)}
+                {doctor.name.charAt(0).toUpperCase()}
               </div>
 
               <h2 className="text-xl font-bold">
@@ -102,33 +133,33 @@ export default function Doctors() {
 
               <div className="mt-5 space-y-2">
 
-                <p>
-                  <b>ID:</b> {doctor.id}
-                </p>
+                <p><b>ID:</b> {doctor.id}</p>
 
-                <p>
-                  <b>Phone:</b> {doctor.phone}
-                </p>
+                <p><b>Phone:</b> {doctor.phone}</p>
 
-                <p>
-                  <b>Email:</b> {doctor.email}
-                </p>
+                <p><b>Email:</b> {doctor.email}</p>
 
               </div>
 
               <div className="flex gap-2 mt-6">
 
-                <button className="bg-green-600 text-white px-4 py-2 rounded-lg">
+                <button
+                  onClick={() => navigate(`/doctors/${doctor.id}`)}
+                  className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700"
+                >
                   View
                 </button>
 
-                <button className="bg-yellow-500 text-white px-4 py-2 rounded-lg">
+                <button
+                  onClick={() => handleEditDoctor(doctor)}
+                  className="bg-yellow-500 text-white px-4 py-2 rounded-lg hover:bg-yellow-600"
+                >
                   Edit
                 </button>
 
                 <button
                   onClick={() => handleDeleteDoctor(doctor.id)}
-                  className="bg-red-600 text-white px-4 py-2 rounded-lg"
+                  className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700"
                 >
                   Delete
                 </button>
@@ -136,14 +167,20 @@ export default function Doctors() {
               </div>
 
             </div>
+
           ))
+
         )}
 
       </div>
 
       <AddDoctorModal
         open={open}
-        onClose={() => setOpen(false)}
+        doctor={editingDoctor}
+        onClose={() => {
+          setOpen(false);
+          setEditingDoctor(undefined);
+        }}
         onSave={handleSaveDoctor}
       />
 

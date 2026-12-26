@@ -5,12 +5,14 @@ interface AddResidentModalProps {
   open: boolean;
   onClose: () => void;
   onSave: (resident: Resident) => void;
+  resident?: Resident;
 }
 
 export default function AddResidentModal({
   open,
   onClose,
   onSave,
+  resident,
 }: AddResidentModalProps) {
   if (!open) return null;
 
@@ -23,7 +25,7 @@ export default function AddResidentModal({
         <div className="flex justify-between items-center p-6 border-b">
 
           <h2 className="text-2xl font-bold">
-            Add New Resident
+            {resident ? "Edit Resident" : "Add New Resident"}
           </h2>
 
           <button
@@ -39,8 +41,9 @@ export default function AddResidentModal({
         <div className="p-6">
 
           <ResidentForm
-            onSave={(resident) => {
-              onSave(resident);
+            initialData={resident}
+            onSave={(data) => {
+              onSave(data);
               onClose();
             }}
           />

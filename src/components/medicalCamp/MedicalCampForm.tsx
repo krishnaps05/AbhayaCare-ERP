@@ -1,119 +1,225 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
 import type { MedicalCamp } from "../../data/medicalCamps";
+import type { Doctor } from "../../data/doctors";
 
 interface MedicalCampFormProps {
+  camp?: MedicalCamp;
   onSave: (camp: MedicalCamp) => void;
 }
 
 export default function MedicalCampForm({
+  camp,
   onSave,
 }: MedicalCampFormProps) {
-  const [camp, setCamp] = useState({
-    campName: "",
+  const doctors: Doctor[] = JSON.parse(
+    localStorage.getItem("doctors") || "[]"
+  );
+
+  const [form, setForm] = useState({
+    title: "",
     date: "",
-    location: "",
-    doctor: "",
-    residents: "",
-    status: "Upcoming",
+    time: "",
+    venue: "",
+    doctorId: "",
+    status: "Upcoming" as
+      | "Upcoming"
+      | "Ongoing"
+      | "Completed",
+    notes: "",
   });
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
-  ) => {
-    setCamp({
-      ...camp,
-      [e.target.name]: e.target.value,
-    });
-  };
+  useEffect(() => {
+    if (camp) {
+      setForm({
+        title: camp.title,
+        date: camp.date,
+        time: camp.time,
+        venue: camp.venue,
+        doctorId: camp.doctorId,
+        status: camp.status,
+        notes: camp.notes,
+      });
+    }
+  }, [camp]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
     onSave({
-      id: "CAMP" + Date.now(),
-      campName: camp.campName,
-      date: camp.date,
-      location: camp.location,
-      doctor: camp.doctor,
-      residents: Number(camp.residents),
-      status: camp.status,
+      id: camp?.id ?? "MC" + Date.now(),
+      ...form,
     });
 
-    setCamp({
-      campName: "",
-      date: "",
-      location: "",
-      doctor: "",
-      residents: "",
-      status: "Upcoming",
-    });
-  };
+    if (!camp) {
+      setForm({
+        title: "",
+        date: "",
+        time: "",
+        venue: "",
+        doctorId: "",
+        status: "Upcoming",
+        notes: "",
+      });
+    }
+  }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="space-y-5"
-    >
-      <input
-        name="campName"
-        placeholder="Camp Name"
-        value={camp.campName}
-        onChange={handleChange}
-        className="w-full border rounded-lg p-3"
-        required
-      />
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div>
+        <label className="block font-medium mb-2">
+          Camp Title
+        </label>
 
-      <input
-        type="date"
-        name="date"
-        value={camp.date}
-        onChange={handleChange}
-        className="w-full border rounded-lg p-3"
-        required
-      />
+        <input
+          className="w-full border rounded-lg p-3"
+          value={form.title}
+          onChange={(e) =>
+            setForm({
+              ...form,
+              title: e.target.value,
+            })
+          }
+          required
+        />
+      </div>
 
-      <input
-        name="location"
-        placeholder="Location"
-        value={camp.location}
-        onChange={handleChange}
-        className="w-full border rounded-lg p-3"
-        required
-      />
+      <div className="grid md:grid-cols-2 gap-5">
+        <div>
+          <label className="block mb-2">
+            Date
+          </label>
 
-      <input
-        name="doctor"
-        placeholder="Doctor Name"
-        value={camp.doctor}
-        onChange={handleChange}
-        className="w-full border rounded-lg p-3"
-      />
+          <input
+            type="date"
+            className="w-full border rounded-lg p-3"
+            value={form.date}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                date: e.target.value,
+              })
+            }
+            required
+          />
+        </div>
 
-      <input
-        type="number"
-        name="residents"
-        placeholder="Residents Count"
-        value={camp.residents}
-        onChange={handleChange}
-        className="w-full border rounded-lg p-3"
-      />
+        <div>
+          <label className="block mb-2">
+            Time
+          </label>
 
-      <select
-        name="status"
-        value={camp.status}
-        onChange={handleChange}
-        className="w-full border rounded-lg p-3"
-      >
-        <option>Upcoming</option>
-        <option>Completed</option>
-        <option>Cancelled</option>
-      </select>
+          <input
+            type="time"
+            className="w-full border rounded-lg p-3"
+            value={form.time}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                time: e.target.value,
+              })
+            }
+            required
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="block mb-2">
+          Venue
+        </label>
+
+        <input
+          className="w-full border rounded-lg p-3"
+          value={form.venue}
+          onChange={(e) =>
+            setForm({
+              ...form,
+              venue: e.target.value,
+            })
+          }
+          required
+        />
+      </div>
+
+      <div>
+        <label className="block mb-2">
+          Doctor
+        </label>
+
+        <select
+          className="w-full border rounded-lg p-3"
+          value={form.doctorId}
+          onChange={(e) =>
+            setForm({
+              ...form,
+              doctorId: e.target.value,
+            })
+          }
+          required
+        >
+          <option value="">
+            Select Doctor
+          </option>
+
+          {doctors.map((doctor) => (
+            <option
+              key={doctor.id}
+              value={doctor.id}
+            >
+              {doctor.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label className="block mb-2">
+          Status
+        </label>
+
+        <select
+          className="w-full border rounded-lg p-3"
+          value={form.status}
+          onChange={(e) =>
+            setForm({
+              ...form,
+              status: e.target.value as
+                | "Upcoming"
+                | "Ongoing"
+                | "Completed",
+            })
+          }
+        >
+          <option>Upcoming</option>
+          <option>Ongoing</option>
+          <option>Completed</option>
+        </select>
+      </div>
+
+      <div>
+        <label className="block mb-2">
+          Notes
+        </label>
+
+        <textarea
+          rows={4}
+          className="w-full border rounded-lg p-3"
+          value={form.notes}
+          onChange={(e) =>
+            setForm({
+              ...form,
+              notes: e.target.value,
+            })
+          }
+        />
+      </div>
 
       <button
         type="submit"
         className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg"
       >
-        Save Medical Camp
+        {camp ? "Update Medical Camp" : "Save Medical Camp"}
       </button>
     </form>
   );

@@ -1,21 +1,32 @@
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import type { MedicalCamp } from "../../data/medicalCamps";
 import { medicalCamps as initialMedicalCamps } from "../../data/medicalCamps";
+import type { Doctor } from "../../data/doctors";
 
 import AddMedicalCampModal from "../../components/medicalCamp/AddMedicalCampModal";
 
 export default function MedicalCamp() {
+  const navigate = useNavigate();
+
+  const role = localStorage.getItem("role");
+
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
 
-  const [medicalCamps, setMedicalCamps] = useState<MedicalCamp[]>(() => {
-    const saved = localStorage.getItem("medicalCamps");
+  const [editingCamp, setEditingCamp] =
+    useState<MedicalCamp | undefined>();
 
-    if (saved) return JSON.parse(saved);
+  const [medicalCamps, setMedicalCamps] =
+    useState<MedicalCamp[]>(() => {
+      const saved =
+        localStorage.getItem("medicalCamps");
 
-    return initialMedicalCamps;
-  });
+      return saved
+        ? JSON.parse(saved)
+        : initialMedicalCamps;
+    });
 
   useEffect(() => {
     localStorage.setItem(
@@ -24,31 +35,70 @@ export default function MedicalCamp() {
     );
   }, [medicalCamps]);
 
-  const handleSaveCamp = (camp: MedicalCamp) => {
-    setMedicalCamps((prev) => [...prev, camp]);
-  };
+  const doctors: Doctor[] = JSON.parse(
+    localStorage.getItem("doctors") || "[]"
+  );
 
-  const handleDeleteCamp = (id: string) => {
-    if (!window.confirm("Delete this medical camp?")) return;
+  function getDoctorName(id: string) {
+    return (
+      doctors.find(
+        (doctor) => doctor.id === id
+      )?.name || "Not Assigned"
+    );
+  }
+
+  function handleSaveCamp(camp: MedicalCamp) {
+    if (editingCamp) {
+      setMedicalCamps((prev) =>
+        prev.map((c) =>
+          c.id === camp.id ? camp : c
+        )
+      );
+    } else {
+      setMedicalCamps((prev) => [
+        ...prev,
+        camp,
+      ]);
+    }
+
+    setEditingCamp(undefined);
+    setOpen(false);
+  }
+
+  function handleDeleteCamp(id: string) {
+    if (
+      !window.confirm(
+        "Delete this Medical Camp?"
+      )
+    )
+      return;
 
     setMedicalCamps((prev) =>
-      prev.filter((camp) => camp.id !== id)
+      prev.filter((c) => c.id !== id)
     );
-  };
+  }
+
+  function handleEditCamp(
+    camp: MedicalCamp
+  ) {
+    setEditingCamp(camp);
+    setOpen(true);
+  }
 
   const filteredCamps = useMemo(() => {
-    return medicalCamps.filter(
-      (camp) =>
-        camp.campName
+    return medicalCamps.filter((camp) => {
+      return (
+        camp.title
           .toLowerCase()
           .includes(search.toLowerCase()) ||
-        camp.location
+        camp.venue
           .toLowerCase()
           .includes(search.toLowerCase()) ||
-        camp.doctor
+        getDoctorName(camp.doctorId)
           .toLowerCase()
           .includes(search.toLowerCase())
-    );
+      );
+    });
   }, [medicalCamps, search]);
 
   return (
@@ -63,111 +113,194 @@ export default function MedicalCamp() {
           </h1>
 
           <p className="text-gray-500">
-            Schedule and manage medical camps
+            Create and manage upcoming medical camps
           </p>
 
         </div>
 
-        <button
-          onClick={() => setOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl"
-        >
-          + Add Medical Camp
-        </button>
+        {role === "volunteer" && (
 
-      </div>
-
-      <input
-        type="text"
-        placeholder="Search Medical Camps..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="w-full border rounded-xl p-3"
-      />
-
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-
-        {filteredCamps.length === 0 ? (
-
-          <div className="col-span-full bg-white rounded-xl shadow p-10 text-center text-gray-500">
-            No Medical Camps Found
-          </div>
-
-        ) : (
-
-          filteredCamps.map((camp) => (
-
-            <div
-              key={camp.id}
-              className="bg-white rounded-2xl shadow-lg p-6"
-            >
-
-              <h2 className="text-xl font-bold">
-                {camp.campName}
-              </h2>
-
-              <p className="text-blue-600 mt-2">
-                {camp.location}
-              </p>
-
-              <div className="mt-5 space-y-2">
-
-                <p><b>ID:</b> {camp.id}</p>
-
-                <p><b>Date:</b> {camp.date}</p>
-
-                <p><b>Doctor:</b> {camp.doctor}</p>
-
-                <p><b>Residents:</b> {camp.residents}</p>
-
-                <p>
-                  <b>Status:</b>
-                  <span
-                    className={`ml-2 px-2 py-1 rounded-full text-white ${
-                      camp.status === "Completed"
-                        ? "bg-green-600"
-                        : camp.status === "Cancelled"
-                        ? "bg-red-600"
-                        : "bg-orange-500"
-                    }`}
-                  >
-                    {camp.status}
-                  </span>
-                </p>
-
-              </div>
-
-              <div className="flex gap-2 mt-6">
-
-                <button className="bg-green-600 text-white px-4 py-2 rounded-lg">
-                  View
-                </button>
-
-                <button className="bg-yellow-500 text-white px-4 py-2 rounded-lg">
-                  Edit
-                </button>
-
-                <button
-                  onClick={() => handleDeleteCamp(camp.id)}
-                  className="bg-red-600 text-white px-4 py-2 rounded-lg"
-                >
-                  Delete
-                </button>
-
-              </div>
-
-            </div>
-
-          ))
+          <button
+            onClick={() => {
+              setEditingCamp(undefined);
+              setOpen(true);
+            }}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl"
+          >
+            + Add Medical Camp
+          </button>
 
         )}
 
       </div>
 
+      <input
+        type="text"
+        placeholder="Search Medical Camp..."
+        value={search}
+        onChange={(e) =>
+          setSearch(e.target.value)
+        }
+        className="w-full border rounded-xl p-3"
+      />
+
+      <div className="overflow-x-auto bg-white rounded-2xl shadow">
+
+        <table className="w-full">
+
+          <thead className="bg-blue-700 text-white">
+
+            <tr>
+
+              <th className="p-4 text-left">
+                Camp Title
+              </th>
+
+              <th className="p-4 text-left">
+                Date
+              </th>
+
+              <th className="p-4 text-left">
+                Time
+              </th>
+
+              <th className="p-4 text-left">
+                Venue
+              </th>
+
+              <th className="p-4 text-left">
+                Doctor
+              </th>
+
+              <th className="p-4 text-center">
+                Status
+              </th>
+
+              <th className="p-4 text-center">
+                Actions
+              </th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            {filteredCamps.length === 0 ? (
+
+              <tr>
+
+                <td
+                  colSpan={7}
+                  className="text-center py-10 text-gray-500"
+                >
+                  No Medical Camps Available
+                </td>
+
+              </tr>
+
+            ) : (
+
+              filteredCamps.map((camp) => (
+                                <tr
+                  key={camp.id}
+                  className="border-b hover:bg-gray-50"
+                >
+
+                  <td className="p-4 font-semibold">
+                    {camp.title}
+                  </td>
+
+                  <td className="p-4">
+                    {camp.date}
+                  </td>
+
+                  <td className="p-4">
+                    {camp.time}
+                  </td>
+
+                  <td className="p-4">
+                    {camp.venue}
+                  </td>
+
+                  <td className="p-4">
+                    {getDoctorName(camp.doctorId)}
+                  </td>
+
+                  <td className="text-center">
+
+                    <span
+                      className={`px-3 py-1 rounded-full text-sm font-medium ${
+                        camp.status === "Upcoming"
+                          ? "bg-blue-100 text-blue-700"
+                          : camp.status === "Ongoing"
+                          ? "bg-yellow-100 text-yellow-700"
+                          : "bg-green-100 text-green-700"
+                      }`}
+                    >
+                      {camp.status}
+                    </span>
+
+                  </td>
+
+                  <td className="p-4">
+
+                    <div className="flex justify-center gap-2">
+
+                      <button
+                        onClick={() =>
+                          navigate(`/medical-camp/${camp.id}`)
+                        }
+                        className="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded"
+                      >
+                        View
+                      </button>
+
+                      {role === "volunteer" && (
+                        <>
+                          <button
+                            onClick={() =>
+                              handleEditCamp(camp)
+                            }
+                            className="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1 rounded"
+                          >
+                            Edit
+                          </button>
+
+                          <button
+                            onClick={() =>
+                              handleDeleteCamp(camp.id)
+                            }
+                            className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded"
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
+
+                    </div>
+
+                  </td>
+
+                </tr>
+
+              ))
+                          )}
+
+          </tbody>
+
+        </table>
+
+      </div>
+
       <AddMedicalCampModal
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          setOpen(false);
+          setEditingCamp(undefined);
+        }}
         onSave={handleSaveCamp}
+        camp={editingCamp}
       />
 
     </div>

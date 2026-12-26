@@ -30,9 +30,11 @@ export default function MedicineForm({ onSave }: MedicineFormProps) {
       id: "MED" + Date.now(),
       name: medicine.name,
       category: medicine.category,
-      quantity: Number(medicine.quantity),
+      stock: Number(medicine.quantity),
+      unit: "pcs",
       expiryDate: medicine.expiryDate,
-      supplier: medicine.supplier,
+      manufacturer: medicine.supplier,
+      description: "",
     });
 
     setMedicine({

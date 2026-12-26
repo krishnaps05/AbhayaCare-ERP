@@ -3,18 +3,20 @@ import type { Volunteer } from "../../data/volunteers";
 
 interface VolunteerFormProps {
   onSave: (volunteer: Volunteer) => void;
+  initialData?: Volunteer;
 }
 
 export default function VolunteerForm({
   onSave,
+  initialData,
 }: VolunteerFormProps) {
 
   const [volunteer, setVolunteer] = useState({
-    name: "",
-    phone: "",
-    email: "",
-    duty: "",
-    availability: "",
+    name: initialData?.name ?? "",
+    phone: initialData?.phone ?? "",
+    email: initialData?.email ?? "",
+    duty: initialData?.duty ?? "",
+    availability: initialData?.availability ?? "",
   });
 
   const handleChange = (
@@ -30,26 +32,25 @@ export default function VolunteerForm({
     e.preventDefault();
 
     const newVolunteer: Volunteer = {
-      id: "VOL" + Date.now(),
+      id: initialData?.id ?? "VOL" + Date.now(),
       ...volunteer,
     };
 
     onSave(newVolunteer);
 
-    setVolunteer({
-      name: "",
-      phone: "",
-      email: "",
-      duty: "",
-      availability: "",
-    });
+    if (!initialData) {
+      setVolunteer({
+        name: "",
+        phone: "",
+        email: "",
+        duty: "",
+        availability: "",
+      });
+    }
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="space-y-5"
-    >
+    <form onSubmit={handleSubmit} className="space-y-5">
 
       <div>
         <label className="block mb-2 font-medium">
@@ -121,7 +122,7 @@ export default function VolunteerForm({
         type="submit"
         className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg"
       >
-        Save Volunteer
+        {initialData ? "Update Volunteer" : "Save Volunteer"}
       </button>
 
     </form>
